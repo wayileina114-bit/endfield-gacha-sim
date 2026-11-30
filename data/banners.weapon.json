@@ -19,6 +19,62 @@
     { "id": "w13", "name": "点绘申领", "type": "rerun", "version": "1.5", "start": "2026-09-24", "end": "2026-10-15", "up6": "艺术暴君", "pairedCharBanner": "绚丽异彩", "notes": "重构申领（复刻UP）" },
     { "id": "w14", "name": "篆玉申领", "type": "normal", "version": "1.6", "start": "2026-10-15", "end": "2026-11-05", "up6": "玉中身", "pairedCharBanner": "万物更新" },
     { "id": "w15", "name": "细枝申领", "type": "rerun", "version": "1.6", "start": "2026-10-29", "end": "2026-11-19", "up6": "落草", "pairedCharBanner": "祖泉的新流", "notes": "重构申领" },
-    { "id": "w16", "name": "月映申领", "type": "normal", "version": "1.6", "start": "2026-11-05", "end": "2026-11-26", "up6": "唤月", "pairedCharBanner": "烟火邀星河", "notes": "结束日期按版本周期推算" }
+    { "id": "w16", "name": "月映申领", "type": "normal", "version": "1.6", "start": "2026-11-05", "end": "2026-11-26", "up6": "唤月", "pairedCharBanner": "烟火邀星河", "notes": "结束日期按版本周期推算" },
+   {
+     "id": "w17",
+     "name": "恣游申领",
+     "type": "normal",
+     "version": "1.7",
+     "start": "2026-11-25",
+     "end": null,
+     "endByBannerCount": true,
+     "up6": "甜美交易",
+     "up6Type": "长柄武器",
+     "pool6": [
+       "甜美交易",
+       "扶摇",
+       "骁勇",
+       "J.E.T.",
+       "爆破单元",
+       "楔子",
+       "昔日精品"
+     ],
+     "pool6Detail": [
+       {
+         "name": "甜美交易",
+         "type": "长柄武器"
+       },
+       {
+         "name": "扶摇",
+         "type": "单手剑"
+       },
+       {
+         "name": "骁勇",
+         "type": "长柄武器"
+       },
+       {
+         "name": "J.E.T.",
+         "type": "长柄武器"
+       },
+       {
+         "name": "爆破单元",
+         "type": "施术单元"
+       },
+       {
+         "name": "楔子",
+         "type": "手铳"
+       },
+       {
+         "name": "昔日精品",
+         "type": "双手剑"
+       }
+     ],
+     "pairedCharBanner": "锻砧、行囊与蜜糖",
+     "notes": "从「锻砧、行囊与蜜糖」起算，于三期特许寻访结束后关闭；公告未给出具体结束日",
+     "_source": [
+       "https://endfield.hypergryph.com/news/6083",
+       "https://endfield.hypergryph.com/news/5979"
+     ]
+   }
   ]
 }

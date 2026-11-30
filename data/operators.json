@@ -308,6 +308,16 @@
    "profession": "术师",
    "element": "自然",
    "limited": false
+  },
+  {
+   "id": "小刻",
+   "name": "小刻",
+   "rarity": 6,
+   "profession": "先锋",
+   "element": "自然",
+   "limited": true,
+   "firstBanner": "锻砧、行囊与蜜糖",
+   "firstVersion": "1.7"
   }
  ]
 }

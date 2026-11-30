@@ -8,6 +8,7 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const AND = path.join(ROOT, 'android');
+const APP_VERSION = require('../package.json').version;
 // aapt2 等原生工具对中文路径不友好：全部构建在 ASCII 舞台目录进行
 const STAGE = path.join(process.env.USERPROFILE, '.endfield-android', 'apkbuild');
 const BUILD = STAGE;
@@ -66,13 +67,11 @@ const linkArgs = ['link',
   '-A', path.join(STAGE, 'assets'),
   '--min-sdk-version', '24',
   '--target-sdk-version', '35',
-  '--version-code', '1',
-  '--version-name', '1.0.0',
   '--auto-add-overlay'];
 if (fs.existsSync(resZip)) linkArgs.push(resZip); // 编译好的图标资源
 linkArgs.push('-o', baseApk);
 run(AAPT2, linkArgs);
-console.log('aapt2 link ok');
+console.log('aapt2 link ok:', APP_VERSION);
 
 /* 2. javac (JDK 25 may have dropped -source 8: fall back to 11 then 17) */
 const srcDir = path.join(STAGE, 'java');

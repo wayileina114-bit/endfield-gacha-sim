@@ -10,6 +10,8 @@
   - https://endfield.hypergryph.com/news/6003 、/9343 、/0439 、/9335 （狼珀、辉光庆典、临渊望北（诀）、晨星于此闪耀等各期寻访说明）
   - https://endfield.hypergryph.com/news/9335 （军列申领武器池名单示例）
   - https://endfield.hypergryph.com/news （新闻列表，逐期核对）
+- 1.7 补充（2026-11-25）：[版本更新](https://endfield.hypergryph.com/news/5979)、[小刻特许寻访](https://endfield.hypergryph.com/news/8535)、[恣游申领](https://endfield.hypergryph.com/news/6083)。恣游申领以三期特许寻访为结束条件，不把小刻池的关闭日期当作武器池结束日。
+- [重构寻访 1 / 重构申领 1 公告](https://endfield.hypergryph.com/news/7201)：跨场保底和奖励计数尚未建模，暂不自动导入编号场次。
 - 官方概率公示位于游戏内「寻访详情」页（网页端无正文，经由下列攻略转载引用）
 
 ## 二、抽卡机制（多源交叉）

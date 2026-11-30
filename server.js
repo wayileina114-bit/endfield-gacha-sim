@@ -12,6 +12,7 @@ const path = require('path');
 const { exec } = require('child_process');
 
 const { getData } = require('./src/engine/dataloader');
+const { bannerStatus } = require('./src/engine/banner-status');
 const engine = require('./src/engine');
 const { simulateCharacter, simulateWeapon, sixCountPercentile } = require('./src/engine/simulate');
 const state = require('./src/state');
@@ -137,16 +138,6 @@ function bannerView(b) {
     return { ...base, state: { pulls: s.newbie.pulls, closed: !!s.newbie.closed } };
   }
   return base;
-}
-
-function bannerStatus(b) {
-  if (!b.start || !b.end) return 'permanent';
-  const now = new Date();
-  const start = new Date(b.start + 'T12:00:00+08:00');
-  const end = new Date(b.end + 'T23:59:59+08:00');
-  if (now < start) return 'upcoming';
-  if (now > end) return 'ended';
-  return 'active';
 }
 
 function stateView(opts = {}) {

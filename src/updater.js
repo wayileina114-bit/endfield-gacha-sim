@@ -8,6 +8,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { createHash } = require('node:crypto');
 
 const BULLETIN_LIST = 'https://web-news.hypergryph.com/api/bulletin?lang=zh-cn&code=endfield_web';
 const BULLETIN_DETAIL = 'https://web-news.hypergryph.com/api/bulletin/';
@@ -39,15 +40,18 @@ function stripHtml(html) {
 function parseArticleLines(title, html) {
   const text = stripHtml(html);
   const frags = [];
+  // 编号重构的奖励计数与后续场次相连；当前引擎未建模，不能当普通池自动导入。
+  if (/重构(?:寻访|申领)\s*\d/.test(title)) return frags;
   const mVerTitle = title.match(/「(.+?)」版本更新说明/);
   const isVersionUpdate = !!mVerTitle;
   for (let raw of text.split('\n')) {
-    const line = raw.trim();
+    const line = raw.trim().replace(/〖/g, '【').replace(/〗/g, '】')
+      .replace(/^[·•]\s*/, '');
     if (!line) continue;
     let m;
     // 寻访说明：「临渊望北」特许寻访中，6星干员【诀】获取概率提升，全部可能出现的6星干员包括：….
     if ((m = line.match(/寻访说明：「(.+?)」(特许寻访|重构寻访|特殊寻访|限时寻访)?中，6星干员【(.+?)】获取概率提升/))) {
-      const poolMatch = line.match(/全部可能出现的6星干员包括：(.+?)。/);
+      const poolMatch = line.match(/全部可能出现的6星干员包括[：:](.+?)(?:。|$)/);
       frags.push({ t: 'char', name: m[1], kind: m[2] || '特许寻访', up6: m[3],
         pool6: poolMatch ? poolMatch[1].split(/[/／]/).map(s => s.trim()).filter(Boolean) : null });
       continue;
@@ -58,24 +62,21 @@ function parseArticleLines(title, html) {
       continue;
     }
     // 申领说明：「军列申领」中，概率提升的6星武器为【四二式·肃阵（施术单元）】，全部可能出现的6星武器包括：….
-    if ((m = line.match(/申领说明：「(.+?)」中，概率提升的6星武器为【(.+?)】/))) {
+    if ((m = line.match(/^(?:申领说明[：:]\s*)?「(.+?)」中，概率提升的6星武器为【(.+?)】/))) {
       const rawName = m[2];
       const typeM = rawName.match(/^(.*?)（(.+?)）$/);
       const wname = (typeM ? typeM[1] : rawName).trim();
       const wtype = typeM ? typeM[2] : null;
-      const poolMatch = line.match(/全部可能出现的6星武器包括：(.+?)。/);
-      let pool = null;
-      if (poolMatch) {
-        pool = poolMatch[1].split(/[/／]/).map(s => s.trim()).filter(Boolean).map(s => {
-          const pm = s.match(/^(.*?)（(.+?)）$/);
-          return { name: (pm ? pm[1] : s).trim(), type: pm ? pm[2] : null };
-        });
-      }
-      frags.push({ t: 'weapon', name: m[1], up6: wname, up6Type: wtype, pool6: pool });
+      frags.push({ t: 'weapon', name: m[1], up6: wname, up6Type: wtype, pool6: parseWeaponPool(line) });
+      continue;
+    }
+    if ((m = line.match(/^「(.+?)」中，全部可能出现的6星武器包括[：:]/))) {
+      const pool6 = parseWeaponPool(line);
+      if (pool6) frags.push({ t: 'weapon', name: m[1], up6: null, up6Type: null, pool6 });
       continue;
     }
     // 「辉光庆典」特殊寻访中，全部可能出现的6星干员包括：莱万汀/洁尔佩塔/…。（双UP/无UP特殊池）
-    if ((m = line.match(/「(.+?)」(特许寻访|重构寻访|特殊寻访|限时寻访)中，全部可能出现的6星干员包括：(.+?)。/))) {
+    if ((m = line.match(/「(.+?)」(特许寻访|重构寻访|特殊寻访|限时寻访)中，全部可能出现的6星干员包括[：:](.+?)(?:。|$)/))) {
       frags.push({ t: 'char', name: m[1], kind: m[2], up6: null,
         pool6: m[3].split(/[/／]/).map(s => s.trim()).filter(Boolean) });
       continue;
@@ -85,6 +86,7 @@ function parseArticleLines(title, html) {
       if (isVersionUpdate) continue;
       const seg = m[1];
       const verName = (seg.match(/「(.+?)」版本更新/) || [])[1] || (mVerTitle && mVerTitle[1]) || null;
+      const endByBannerCount = /于\d+次「特许寻访」后结束/.test(seg);
       const dates = [...seg.matchAll(/\d{4}\/\d{2}\/\d{2}/g)].map(x => x[0].replace(/\//g, '-'));
       let start = null, end = null;
       if (dates.length >= 2) { start = dates[0]; end = dates[1]; }
@@ -95,11 +97,25 @@ function parseArticleLines(title, html) {
         if (/后\s*[-–—]?\s*$/.test(before.trim())) end = d;
         else start = d;
       }
-      frags.push({ t: 'open', start, end, verName });
+      frags.push({ t: 'open', start, end, verName, endByBannerCount });
       continue;
     }
   }
   return frags;
+}
+
+function parseWeaponPool(line) {
+  const m = line.match(/全部可能出现的6星武器包括[：:](.+?)(?:。|$)/);
+  if (!m) return null;
+  return m[1].split(/[/／]/).map(s => s.trim()).filter(Boolean).map(s => {
+    const part = s.match(/^(.*?)（(.+?)）$/);
+    return { name: part ? part[1].trim() : s, type: part ? part[2] : null };
+  });
+}
+
+function stableBannerId(prefix, name, bundled, existing) {
+  return bundled.find(b => b.name === name)?.id || existing.find(b => b.name === name)?.id ||
+    prefix + createHash('sha256').update(name).digest('hex').slice(0, 20);
 }
 
 function versionByDate(versions, ts) {
@@ -236,6 +252,8 @@ async function sync() {
         rec.sources.push(art.url);
         if (firstOpen && f.name === titleName && !rec.dated) {
           rec.start = firstOpen.start; rec.end = firstOpen.end;
+          rec.verName = firstOpen.verName || rec.verName;
+          rec.endByBannerCount = firstOpen.endByBannerCount;
           rec.dated = true;
         }
       }
@@ -302,19 +320,18 @@ async function sync() {
     const prev = idx > 0 ? [orderedUps[idx - 1], orderedUps[idx - 2]].filter(Boolean) : [];
     return [...new Set([rec.up6, ...prev, ...STANDARD_SIX])].slice(0, 8);
   };
-  let cCounter = staticData.charBanners.length + 1, wCounter = staticData.wpnBanners.length + 1;
   const charOut = dated.map(r => {
     const type = r.kind === '重构寻访' ? 'rerun' : r.kind === '特殊寻访' ? 'special' : 'limited';
     const vrec = versions.find(v => v.name === r.verName);
     const ver = vrec ? vrec.version : (versionByDate(versions, r.startTs || Date.parse(r.start) / 1000) || versions[0]).version;
-    const id = (staticCharS.find(b => b.name === r.name) || {}).id || `cx${cCounter++}`;
+    const id = stableBannerId('cx', r.name, staticCharS, staticData.charBanners);
     const staticSame = staticCharS.find(b => b.name === r.name) || {};
     // 静态数据优先于链式推断：仅文章原文给出的日期才覆盖静态值
     const start = r.startFromArticle ? r.start : (staticSame.start || r.start);
     const end = r.endFromArticle ? r.end : (staticSame.end || r.end || null);
     return {
       id, name: r.name, type, version: ver, versionName: r.verName || null,
-      start, end, up6: r.up6, pool6: buildPool6(r),
+      start, end, up6: r.up6, pool6: r.pool6?.length >= 3 ? r.pool6 : (staticSame.pool6 || buildPool6(r)),
       notes: '官方公告自动同步', _source: r.sources
     };
   });
@@ -322,17 +339,21 @@ async function sync() {
     const pairedRec = w.pairedChar ? (charOut.find(b => b.name === w.pairedChar) || staticCharS.find(b => b.name === w.pairedChar)) : null;
     const staticSameW = staticWpnS.find(b => b.name === w.name) || {};
     // 优先级：本池文章原文 > 静态数据 > 配对角色池日期
-    const start = w.start || staticSameW.start || (pairedRec ? pairedRec.start : null) || null;
-    const end = w.end || staticSameW.end || (pairedRec ? pairedRec.end : null) || null;
-    const id = (staticWpnS.find(b => b.name === w.name) || {}).id || `wx${wCounter++}`;
+    const versionRecord = versions.find(v => v.name === w.verName);
+    const startsAfterVersion = versionRecord?.start;
+    const start = w.start || startsAfterVersion || staticSameW.start || pairedRec?.start || null;
+    const endByBannerCount = w.endByBannerCount || staticSameW.endByBannerCount;
+    const end = endByBannerCount ? null : (w.end || staticSameW.end || pairedRec?.end || null);
+    const id = stableBannerId('wx', w.name, staticWpnS, staticData.wpnBanners);
     return {
       id, name: w.name, type: /重构/.test(w.name) ? 'rerun' : 'normal',
-      version: pairedRec ? pairedRec.version : null,
-      start, end,
-      up6: w.up6, up6Type: w.up6Type || null,
-      pool6: w.pool6 ? w.pool6.map(p => p.name) : null, pool6Detail: w.pool6,
-      pairedCharBanner: w.pairedChar || null,
-      notes: '官方公告自动同步', _source: w.sources
+      version: versionRecord?.version || pairedRec?.version || staticSameW.version || null,
+      start, end, ...(endByBannerCount ? { endByBannerCount: true } : {}),
+      up6: w.up6, up6Type: w.up6Type || staticSameW.up6Type || null,
+      pool6: w.pool6 ? w.pool6.map(p => p.name) : (staticSameW.pool6 || null),
+      pool6Detail: w.pool6 || staticSameW.pool6Detail || null,
+      pairedCharBanner: w.pairedChar || staticSameW.pairedCharBanner || null,
+      notes: staticSameW.notes || '官方公告自动同步', _source: w.sources
     };
   });
   // 5) 新干员/新武器
@@ -350,6 +371,10 @@ async function sync() {
       seen.add(cand.name);
       newWpns.push({ name: cand.name, weaponType: cand.weaponType, obtain: cand.obtain, autoAdded: true });
     }
+  }
+  if (!charOut.length && !wpnOut.length) {
+    result.error = '未解析到任何官方卡池；保留上次数据';
+    return result;
   }
   const overlay = {
     lastSync: new Date().toISOString(),
@@ -386,4 +411,4 @@ async function sync() {
   return result;
 }
 
-module.exports = { sync, OVERLAY_PATH, parseArticleLines, stripHtml, getJson, BULLETIN_LIST };
+module.exports = { sync, OVERLAY_PATH, parseArticleLines, stableBannerId, stripHtml, getJson, BULLETIN_LIST };

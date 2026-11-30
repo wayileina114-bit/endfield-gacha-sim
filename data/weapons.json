@@ -47,6 +47,12 @@
     { "name": "大雷斑", "weaponType": "双手剑", "obtain": "nonPool", "signatureFor": "余烬" },
     { "name": "负山", "weaponType": "长柄", "obtain": "nonPool", "signatureFor": "黎风" },
     { "name": "点心时刻", "weaponType": "单手剑", "obtain": "nonPool", "signatureFor": "噗切娜（五星）", "notes": "力量/治疗/医疗" },
-    { "name": "幻想苦痛", "weaponType": "双手剑", "obtain": "nonPool", "notes": "弭弗替代武器" }
+    { "name": "幻想苦痛", "weaponType": "双手剑", "obtain": "nonPool", "notes": "弭弗替代武器" },
+   {
+     "name": "甜美交易",
+     "weaponType": "长柄武器",
+     "obtain": "signature",
+     "signatureFor": "小刻"
+   }
   ]
 }

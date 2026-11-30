@@ -71,10 +71,14 @@ export async function render(root) {
 }
 
 /* ================= 左侧列表 ================= */
+function dateRange(b) {
+  return `${b.start ? fmtDate(b.start) : '开始日期未定'} ~ ${b.end ? fmtDate(b.end) : '结束日期未定'}`;
+}
+
 function poolItemHtml(b, idx) {
   const up = b.up6 ? `<span class="pi-up">UP ${esc(b.up6)}</span>` : '';
   const date = (b.start || b.end)
-    ? `${fmtDate(b.start)} ~ ${fmtDate(b.end)}`
+    ? dateRange(b)
     : (b.type === 'newbie' ? '新手限定' : '常驻开放');
   const live = b.status === 'active' ? '<span class="pi-live" title="进行中"></span>' : '';
   return `
@@ -129,11 +133,14 @@ function renderDetail(root) {
   if (!b) { box.innerHTML = '<div class="empty-hint">暂无卡池数据</div>'; return; }
 
   const isWeapon = b.category === 'weapon';
+  const rules = S.meta?.rules;
+  const upShare = isWeapon ? rules?.weaponBanner?.upShareWithinR6 : rules?.characterBanner?.upShareOnSixStar;
+  const upRate = Number.isFinite(upShare) ? `${Number((upShare * 100).toFixed(2))}%` : '';
   const chips = [];
   chips.push(statusBadge(b.status));
   chips.push(`<span class="chip ${isWeapon ? 'chip-cyan' : 'chip-amber'}">${esc(TYPE_LABEL[b.type] || b.type)}</span>`);
   if (b.versionName || b.version) chips.push(`<span class="chip">${esc(versionName(versionKey(b)))}</span>`);
-  if (b.start || b.end) chips.push(`<span class="chip">⏱ ${fmtDate(b.start)} ~ ${fmtDate(b.end)}</span>`);
+  if (b.start || b.end) chips.push(`<span class="chip">⏱ ${dateRange(b)}</span>`);
   if (isWeapon && b.up6Type) chips.push(`<span class="chip">${esc(b.up6Type)}</span>`);
   if (isWeapon && b.pairedCharBanner) chips.push(`<span class="chip">搭档：${esc(b.pairedCharBanner)}</span>`);
 
@@ -153,7 +160,7 @@ function renderDetail(root) {
           <div class="up-hero-scanlines" aria-hidden="true"></div>
           <div class="up-hero-badge-group">
             <span class="up-hero-tag">EXCLUSIVE UP</span>
-            <span class="up-hero-rate">50%</span>
+            ${upRate ? `<span class="up-hero-rate">${upRate}</span>` : ''}
           </div>
           <i class="up-shine" aria-hidden="true"></i>
           <div class="up-hero-strip">
@@ -179,7 +186,7 @@ function renderDetail(root) {
   const pool6Html = pool6.map(n => {
     const isUp = n === b.up6;
     const thumb = isWeapon ? artHtml(n, 6, 'weapon', 'op-chip-art') : '<span class="dot"></span>';
-    return `<span class="op-chip ${isUp ? 'up' : ''}${isWeapon ? ' wp' : ''}">${thumb}${esc(n)}${isUp ? '<span class="pct">50%</span>' : ''}</span>`;
+    return `<span class="op-chip ${isUp ? 'up' : ''}${isWeapon ? ' wp' : ''}">${thumb}${esc(n)}${isUp && upRate ? `<span class="pct">${upRate}</span>` : ''}</span>`;
   }).join('');
   const subline = isWeapon
     ? `六星池 ${pool6.length} 名 · 武库申领仅十连（1980 武库配额/次）`
@@ -432,7 +439,7 @@ function renderResults(root, animate = false) {
       <div class="panel-title">寻访结果 <span class="pt-sub">${esc(b.name)}</span></div>
       <div class="res-empty">
         <div class="res-empty-t">等待寻访指令</div>
-        <div class="res-empty-d">选择左侧卡池后进行寻访，结果将以翻牌形式展示<br>十连保底 5 星+ · 80 抽必出六星 · 限定池出金仅 50% 为 UP</div>
+        <div class="res-empty-d">选择左侧卡池后进行寻访，结果将以翻牌形式展示<br>${b.category === 'weapon' ? '武库申领仅十连 · 常规六星保底与 UP 保底分别累计' : '角色寻访规则与具体保底进度见卡池详情'}</div>
       </div>`;
     return;
   }

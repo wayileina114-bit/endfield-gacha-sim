@@ -347,6 +347,32 @@
    "notes": "1.6下半场；结束日期为按版本周期推算"
   },
   {
+   "id": "c17",
+   "name": "锻砧、行囊与蜜糖",
+   "type": "limited",
+   "version": "1.7",
+   "versionName": "穿越甚大蘑境与你相逢",
+   "start": "2026-11-25",
+   "end": "2026-12-23",
+   "endTime": "11:59:59",
+   "up6": "小刻",
+   "pool6": [
+    "小刻",
+    "明河",
+    "祀",
+    "余烬",
+    "黎风",
+    "艾尔黛拉",
+    "别礼",
+    "骏卫"
+   ],
+   "notes": "2026/12/23 11:59（服务器时间）结束",
+   "_source": [
+    "https://endfield.hypergryph.com/news/8535",
+    "https://endfield.hypergryph.com/news/5979"
+   ]
+  },
+  {
    "id": "c_std",
    "name": "基础寻访",
    "type": "standard",

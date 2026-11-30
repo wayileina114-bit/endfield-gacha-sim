@@ -54,6 +54,7 @@ export function statusInfo(status) {
     active: ['st-active', '进行中'],
     ended: ['st-ended', '已结束'],
     upcoming: ['st-upcoming', '未开启'],
+    open_ended: ['st-active', '结束日期未定'],
     permanent: ['st-permanent', '常驻']
   };
   const [cls, label] = map[status] || ['st-ended', status || '—'];

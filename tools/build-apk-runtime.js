@@ -119,6 +119,7 @@ function wrapModule(id, file) {
 const ENGINE = [
   ['rng', 'rng.js'],
   ['dataloader', 'dataloader.js'],
+  ['banner-status', 'banner-status.js'],
   ['character', 'character.js'],
   ['weapon', 'weapon.js'],
   ['simulate', 'simulate.js'],

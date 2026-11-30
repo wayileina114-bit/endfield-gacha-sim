@@ -10,6 +10,7 @@ var __modsReq = req; // engine mini-registry (runtime-shim.js 提供)
 var _engine = __modsReq('engine-index');
 var _sim = __modsReq('simulate');
 var _dataloader = __modsReq('dataloader');
+var _bannerStatus = __modsReq('banner-status').bannerStatus;
 var _d = _dataloader.getData(); // fs shim 从 __APK_DATA__ 读取，同步可用
 
 var SAVE_KEY = 'zmd_apk_save_v1';
@@ -61,16 +62,6 @@ function _luckAnalysis(s) {
     hasData: true, charPulls: totalCharPulls, golds: n, avgPerGold: +avgPerGold.toFixed(1),
     avgPity: +avgPity.toFixed(1), expected: expected, offBannerRate: +offBannerRate.toFixed(3), rating: rating
   };
-}
-
-function _bannerStatus(b) {
-  if (!b.start || !b.end) return 'permanent';
-  var now = new Date();
-  var start = new Date(b.start + 'T12:00:00+08:00');
-  var end = new Date(b.end + 'T23:59:59+08:00');
-  if (now < start) return 'upcoming';
-  if (now > end) return 'ended';
-  return 'active';
 }
 
 function _bannerView(b) {
