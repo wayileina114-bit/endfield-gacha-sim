@@ -54,6 +54,19 @@ test('官方记录分析：保底/UP/评级推断', () => {
   assert.ok(a.monthly && Object.keys(a.monthly).length >= 1);
 });
 
+test('官方记录分析：同池歪出六星不撤销已出UP，免费UP不消耗保底', () => {
+  const banner = getData().bannerById.get('c17');
+  const rec = (i, charName, rarity, isFree = false) => ({
+    charName, rarity, isFree, poolId: 'c17', poolName: banner.name,
+    poolType: 'E_CharacterGachaPoolType_Special',
+    gachaTs: String(1796000000000 + i * 60000), seqId: String(i)
+  });
+  const tail = [rec(2, '骏卫', 6), rec(3, '安塔尔', 4)];
+  const run = isFree => analyze('test', { char: [...tail, rec(1, '小刻', 6, isFree)] });
+  assert.strictEqual(run(false).pity.currentPool.upObtained, true);
+  assert.strictEqual(run(true).pity.currentPool.upObtained, false);
+});
+
 test('未来预测：三场景返回且数值合理', () => {
   const a = analyze('123', synth());
   const p = predict(a);

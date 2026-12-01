@@ -233,9 +233,7 @@ function analyze(uid, acc) {
     const b = bannerByName.get((r.poolName || '').replace(/[「」]/g, ''));
     return b && b.up6 ? b.up6 : null;
   };
-  const lastSixInPool = [...currentPoolRecs].reverse().find(r => r.rarity === 6);
-  const currentPoolUp = lastSixInPool ? upOf(lastSixInPool) : null;
-  const currentUpObtained = !!(lastSixInPool && currentPoolUp && lastSixInPool.charName === currentPoolUp);
+  const currentUpObtained = currentPoolRecs.some(r => r.rarity === 6 && upOf(r) === r.charName && !!r.charName);
 
   /* ---- 六星与歪率（计费记录游走；免费出的金补充进列表，打 free 标记，不参与保底口径） ---- */
   const golds = [];

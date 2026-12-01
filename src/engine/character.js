@@ -27,11 +27,11 @@ function ensureBannerState(save, bannerId) {
 }
 
 /** 单次抽卡判定（不含计数器增减，由调用方控制是否计数） */
-function rollOnce({ save, banner, data, rng, trackRef, forcedUp, bannerState }) {
+function rollOnce({ banner, data, rng, trackRef, forcedUp, baseRatesOnly = false }) {
   const rules = data.rules.characterBanner;
   const n = trackRef.pity6 + 1;
-  const p6 = sixStarRate(n, rules.softPity);
-  const forced = forcedUp || n >= rules.softPity.hardPityPull;
+  const p6 = baseRatesOnly ? rules.rates.r6 : sixStarRate(n, rules.softPity);
+  const forced = forcedUp || (!baseRatesOnly && n >= rules.softPity.hardPityPull);
   if (forced || rng() < p6) {
     const isUp = forcedUp ? true : rng() < rules.upShareOnSixStar;
     let name;
@@ -95,12 +95,12 @@ function pullLimited(save, banner, times, mode, rng, data, now) {
     bs.rush10Available = false;
     bs.rush10Claimed = true;
     // 概率与基础概率一致；不影响任何计数（pity6/cum/240 均不动）
-    const trackShadow = { pity6: track.pity6 };
+    const trackShadow = { pity6: 0 };
     for (let i = 0; i < 10; i++) {
-      const r = rollOnce({ save, banner, data, rng, trackRef: trackShadow, forcedUp: false, bannerState: bs });
-      // 影子计数仅用于概率，不回写
+      const r = rollOnce({ banner, data, rng, trackRef: trackShadow, forcedUp: false, baseRatesOnly: true });
+      // 单次加急内的抽数仅供记录，不影响概率或正式计数
       trackShadow.pity6 = r.rarity === 6 ? 0 : trackShadow.pity6 + 1;
-      if (r.rarity === 6 && r.isUp) bs.upObtained = true; // 已获得UP，120保底失效（解释见 rules.json 注释）
+      // 加急抽中 UP 只入库，不消耗普通寻访的 120 抽保底。
       items.push(mk(r));
     }
     tenPullFloorRush(items, rng, data, banner, now);
@@ -112,7 +112,7 @@ function pullLimited(save, banner, times, mode, rng, data, now) {
   for (let i = 0; i < times; i++) {
     bs.cum += 1;
     const forced120 = bs.cum >= rules.bannerGuarantee.cumulativePulls && !bs.upObtained;
-    const r = rollOnce({ save, banner, data, rng, trackRef: track, forcedUp: forced120, bannerState: bs });
+    const r = rollOnce({ banner, data, rng, trackRef: track, forcedUp: forced120 });
     track.pity6 = r.rarity === 6 ? 0 : (track.pity6 + 1);
     if (r.rarity === 6 && r.isUp) bs.upObtained = true;
     items.push(mk(r));

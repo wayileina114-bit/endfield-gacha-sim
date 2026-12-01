@@ -48,7 +48,6 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.parseColor("#05070d"));
 
         web = new WebView(this);
-        android.webkit.WebView.setWebContentsDebuggingEnabled(true); // CDP 远程调试（验收用）
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);

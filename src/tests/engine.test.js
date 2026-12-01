@@ -114,6 +114,59 @@ test('30抽解锁加急招募；加急不改变任何计数', () => {
   assert.throws(() => pullCharacter(save, banner, 10, 'rush', rng, 't'), /加急/);
 });
 
+test('加急招募用基础概率，独立于普通寻访软硬保底', () => {
+  const banner = data.bannerById.get('c17');
+  assert.strictEqual(banner.up6, '小刻');
+  for (const pity of [0, 65, 79]) {
+    for (const rate of [0.99, 0.01, 0.005]) {
+      const save = freshSave();
+      save.limitedTrack.pity6 = pity;
+      const bs = save.banners.c17 = {
+        cum: 30, upObtained: false, tokensEarned: 0,
+        rush10Claimed: false, rush10Available: true, ticket60Claimed: false
+      };
+      const { items } = pullCharacter(save, banner, 10, 'rush', () => rate, 't');
+      assert.deepStrictEqual(items.map(x => x.rarity),
+        rate === 0.99 ? [...Array(9).fill(4), 5] : Array(10).fill(rate === 0.01 ? 5 : 6));
+      if (rate === 0.99) assert.strictEqual(items[9].floorApplied, true);
+      assert.ok(items.every(x => !x.hardPity && !x.forced120));
+      assert.strictEqual(save.limitedTrack.pity6, pity);
+      assert.strictEqual(bs.cum, 30);
+      assert.strictEqual(bs.tokensEarned, 0);
+      assert.strictEqual(bs.ticket60Claimed, false);
+      assert.strictEqual(bs.rush10Available, false);
+      assert.strictEqual(bs.rush10Claimed, true);
+      if (pity === 79) {
+        const regular = pullCharacter(save, banner, 1, 'normal', () => 0.99, 't');
+        assert.strictEqual(regular.items[0].hardPity, true);
+      }
+    }
+  }
+});
+
+test('加急招募抽中UP不消耗普通120抽保底', () => {
+  const banner = data.bannerById.get('c17');
+  for (const paidUp of [false, true]) {
+    const save = freshSave();
+    const bs = save.banners.c17 = {
+      cum: 119, upObtained: paidUp, tokensEarned: 0,
+      rush10Claimed: false, rush10Available: true, ticket60Claimed: true
+    };
+    if (paidUp) save.inventory[banner.up6] = { count: 1, tokens: 0 };
+    let roll = 0;
+    const rush = pullCharacter(save, banner, 10, 'rush', () => roll++ < 2 ? 0 : 0.99, 't');
+    assert.strictEqual(rush.items[0].name, banner.up6);
+    assert.strictEqual(rush.items[0].isUp, true);
+    assert.strictEqual(bs.upObtained, paidUp);
+    assert.strictEqual(bs.cum, 119);
+    assert.strictEqual(save.limitedTrack.pity6, 0);
+    const normal = pullCharacter(save, banner, 1, 'normal', () => 0.99, 't');
+    assert.strictEqual(normal.items[0].rarity, paidUp ? 4 : 6);
+    assert.strictEqual(!!normal.items[0].forced120, !paidUp);
+    assert.strictEqual(save.inventory[banner.up6].count, 2);
+  }
+});
+
 test('240抽信物循环', () => {
   const save = freshSave();
   const banner = data.bannerById.get('c10');
