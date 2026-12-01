@@ -16,10 +16,10 @@
 ## 使用
 
 ### 桌面版（Windows）
-下载 [Release](https://github.com/wayileina114-bit/endfield-gacha-sim/releases) 中的 `endfield-gacha-sim.zip`，解压后双击 `start.bat`（整包内置 Node；若下载的是源码包，请先安装 Node 18+），浏览器打开 http://127.0.0.1:3276 。关闭方式：页脚「关闭服务」按钮 / `stop.bat` / 直接关闭窗口。
+打开 [GitHub Releases](https://github.com/wayileina114-bit/endfield-gacha-sim/releases)，获取对应版本的 Windows 便携包。解压后双击 `start.bat`，浏览器打开 http://127.0.0.1:3276 。若下载的是源码包，请先安装 Node 18+，运行 `node server.js`。
 
 ### 安卓 APK
-若对应版本的 [Release](https://github.com/wayileina114-bit/endfield-gacha-sim/releases) 有 `endfield-sim.apk`，可下载后安装（需允许未知来源）。v1.0.1 源码包括更新，已发布的 v1.0.0 APK 不会自动获得本次离线数据。完全离线的模拟内核 + 按需联网的官方数据同步（原生网络桥直连官方接口）。
+从对应 [Release](https://github.com/wayileina114-bit/endfield-gacha-sim/releases) 下载并行版 APK（`com.endfield.gacha.standalone`，Android 7+）。它可覆盖 v1.0.1 的同签名并行包，不能覆盖旧包 `com.endfield.gacha`；不要为升级卸载旧包，以免丢失本地存档。模拟内核可离线使用，官方记录同步按需联网。
 
 1.7 新编号重构场次带有独立的跨场累积规则；本次未加入这类场次的模拟，避免按普通池误算。
 
