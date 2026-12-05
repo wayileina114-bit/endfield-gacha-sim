@@ -263,7 +263,7 @@ export function rewardsHtml(rewards) {
 
 /* ================= 直方图（CSS 条形图，入场用 transform scaleY） =================
    hist: { "01-10": n, ... } */
-export function histogramHtml(hist) {
+export function histogramHtml(hist, unit = '抽') {
   const keys = Object.keys(hist || {});
   if (!keys.length) return '<div class="empty-hint">无分布数据</div>';
   const max = Math.max(...keys.map(k => Number(hist[k]) || 0), 1);
@@ -275,7 +275,7 @@ export function histogramHtml(hist) {
       ${keys.map(k => {
         const v = Number(hist[k]) || 0;
         const h = Math.max(1.5, (v / max) * 100);
-        return `<div class="hist-col" title="${esc(k)} 抽：${num(v)} 次">
+        return `<div class="hist-col" title="${esc(k)} ${esc(unit)}：${num(v)} 次">
           <div class="hist-n">${v > max * 0.06 ? num(v) : ''}</div>
           <div class="hist-bar ${k === hotKey ? 'hot' : ''}" style="height:${h.toFixed(1)}%"></div>
           <div class="hist-label">${esc(k)}</div>

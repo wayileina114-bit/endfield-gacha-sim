@@ -262,8 +262,8 @@ test('蒙特卡洛：UP目标必在120抽内，均值符合模型', { timeout: 1
   assert.ok(sim6.mean > 48 && sim6.mean < 60, `六星均值异常: ${sim6.mean}`);
   assert.ok(sim6.max <= 80);
   const simW = simulateWeapon('w10', { trials: 100000, seed: 44 });
-  assert.ok(simW.max <= 180, `武器UP最大抽数超180: ${simW.max}`);
-  assert.ok(simW.mean > 30 && simW.mean < 90, `武器UP均值异常: ${simW.mean}`);
+  assert.ok(simW.max <= 8, `武器 UP 最大申领次数超 8: ${simW.max}`);
+  assert.ok(simW.mean > 3 && simW.mean < 9, `武器 UP 申领均值异常: ${simW.mean}`);
 });
 
 test('引擎统一入口 pull 与存档联动', () => {
@@ -272,4 +272,41 @@ test('引擎统一入口 pull 与存档联动', () => {
   assert.strictEqual(r.items.length, 10);
   assert.strictEqual(save.stats.totalPulls, 10);
   assert.strictEqual(save.history.length, 1);
+});
+
+test('武库预算按完整申领对每个样本进位，再计算配额', () => {
+  const r = simulateWeapon('w17', { trials: 100000, seed: 20261202 });
+  assert.strictEqual(r.unit, 'issue');
+  assert.strictEqual(r.min, 1);
+  assert.strictEqual(r.mean, 5.54);
+  assert.strictEqual(r.median, 6);
+  assert.strictEqual(r.p90, 8);
+  assert.deepStrictEqual(r.cost, { quotaPerIssue: 1980, meanQuota: 10973, medianQuota: 11880, p90Quota: 15840 });
+  assert.strictEqual(Object.values(r.histogram).reduce((a, b) => a + b), r.trials);
+  // 第一件即触发保底，仍需一次完整申领；已取得目标则不需要申领。
+  const initial = { cum: 79 };
+  assert.deepStrictEqual(simulateWeapon('w17', { trials: 3, init: initial }).histogram, { 1: 3 });
+  assert.strictEqual(simulateWeapon('w17', { trials: 3, init: { upObtained: true } }).cost.meanQuota, 0);
+});
+
+test('武库 UP 里程碑仅在新跨越时入库，不计入抽取或金记录', () => {
+  const save = freshSave();
+  const banner = data.bannerById.get('w17');
+  const ts = '2026-12-02T00:00:00Z';
+  save.weapons.w17 = { cum: 170, pullsSince6: 0, upObtained: true, milestoneIndex: 1 };
+  const draw = () => pullWeapon(save, banner, 10, 'normal', () => 0.99, ts);
+  const r = draw();
+  assert.strictEqual(r.rewards.filter(x => x.type === 'milestoneUpWeapon').length, 1);
+  assert.strictEqual(save.weaponInventory[banner.up6].count, 1);
+  assert.strictEqual(r.items.length, 10);
+  assert.strictEqual(save.stats.totalPulls, 10);
+  assert.strictEqual(save.stats.byRarityWeapon[6], 0);
+  assert.strictEqual(save.stats.goldRecords.length, 0);
+  // 模拟导入的旧存档索引落后：既不补发，也不重复发放。
+  save.weapons.w17.milestoneIndex = 0;
+  assert.strictEqual(draw().rewards.length, 0);
+  assert.strictEqual(save.weaponInventory[banner.up6].count, 1);
+  save.weapons.w17.cum = 330;
+  assert.strictEqual(draw().rewards.filter(x => x.type === 'milestoneUpWeapon').length, 1);
+  assert.strictEqual(save.weaponInventory[banner.up6].count, 2);
 });

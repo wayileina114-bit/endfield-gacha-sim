@@ -52,7 +52,7 @@ export async function render(root) {
       </div>
     </div>
     <div id="pl-output">
-      <div class="empty-hint" style="padding:30px 0">选择卡池与目标后点击「开始模拟」—— 结果含期望抽数、分位数、≤50/≤80/≤120 抽概率、分布直方图与抽卡成本换算。</div>
+      <div class="empty-hint" style="padding:30px 0">选择卡池与目标后点击「开始模拟」—— 结果含期望、分位数与成本。干员按抽数计算，武器按完整的十件申领计算。</div>
     </div>
     <div class="panel" style="margin-top:16px">
       <div class="panel-title">还差多少？<span class="pt-sub">从当前保底水位算到目标 · 与模拟同口径</span></div>
@@ -185,7 +185,8 @@ export async function render(root) {
 function resultHtml(r, b) {
   const isWeapon = b && b.category === 'weapon';
   const targetName = isWeapon ? `当期 UP 武器「${b.up6 || '—'}」` : (r.target === 'up' ? `当期 UP「${b.up6 || '—'}」` : '任意六星');
-  const cap = r.cap ? `<span class="chip chip-gray" title="硬保底封顶">模拟封顶 ${num(r.cap)} 抽</span>` : '';
+  const unit = isWeapon ? '次申领' : '抽';
+  const cap = r.cap ? `<span class="chip chip-gray" title="硬保底封顶">模拟封顶 ${num(r.cap)} ${unit}</span>` : '';
   return `
     <div class="panel" style="margin-bottom:16px">
       <div class="sim-result-head">
@@ -195,7 +196,7 @@ function resultHtml(r, b) {
         ${cap}
       </div>
       <div class="sim-metrics">
-        <div class="sim-metric hl"><div class="sm-l">期望抽数</div><div class="sm-v">${num(r.mean)}</div></div>
+        <div class="sim-metric hl"><div class="sm-l">期望${isWeapon ? '申领次数' : '抽数'}</div><div class="sm-v">${num(r.mean)}</div></div>
         <div class="sim-metric"><div class="sm-l">中位数</div><div class="sm-v">${num(r.median)}</div></div>
         <div class="sim-metric"><div class="sm-l">P10</div><div class="sm-v">${num(r.p10)}</div></div>
         <div class="sim-metric"><div class="sm-l">P90</div><div class="sm-v">${num(r.p90)}</div></div>
@@ -203,19 +204,26 @@ function resultHtml(r, b) {
         <div class="sim-metric"><div class="sm-l">最欧（min）</div><div class="sm-v t-cyan">${num(r.min)}</div></div>
         <div class="sim-metric"><div class="sm-l">最非（max）</div><div class="sm-v t-red">${num(r.max)}</div></div>
       </div>
-      <div class="rate-chips">
+      ${isWeapon ? '' : `<div class="rate-chips">
         <span class="chip chip-green">≤50 抽：${pct(r.within50Rate)}</span>
         <span class="chip chip-cyan">≤80 抽：${pct(r.within80Rate)}</span>
         <span class="chip chip-amber">≤120 抽：${pct(r.within120Rate)}</span>
-      </div>
+      </div>`}
     </div>
 
     <div class="panel" style="margin-bottom:16px">
-      <div class="panel-title">抽数分布直方图 <span class="pt-sub">柱上为模拟次数 · 橙色为峰值桶</span></div>
-      ${histogramHtml(r.histogram)}
+      <div class="panel-title">${isWeapon ? '申领次数' : '抽数'}分布直方图 <span class="pt-sub">柱上为模拟次数 · 橙色为峰值桶</span></div>
+      ${histogramHtml(r.histogram, unit)}
     </div>
 
-    <div class="panel">
+    ${isWeapon ? `<div class="panel">
+      <div class="panel-title">武库配额预算 <span class="pt-sub">每次申领 ${num(r.issueSize)} 件武器，消耗 ${num(r.cost.quotaPerIssue)} 配额</span></div>
+      <div class="cost-grid">
+        <div class="cost-card"><div class="cc-t">平均所需配额</div><div class="cc-v">${num(r.cost.meanQuota)}</div></div>
+        <div class="cost-card"><div class="cc-t">中位配额</div><div class="cc-v">${num(r.cost.medianQuota)}</div></div>
+        <div class="cost-card"><div class="cc-t">90% 模拟结果所需配额</div><div class="cc-v">${num(r.cost.p90Quota)}</div></div>
+      </div>
+    </div>` : `<div class="panel">
       <div class="panel-title">成本换算 <span class="pt-sub">按期望抽数折算</span></div>
       <div class="cost-grid">
         <div class="cost-card"><div class="cc-t">嵌晶玉（500/抽）</div><div class="cc-v">${num(r.cost.jade)} <small>玉</small></div></div>
@@ -225,7 +233,7 @@ function resultHtml(r, b) {
         <div class="cost-card"><div class="cc-t">人民币 · 首充双倍</div><div class="cc-v">¥${num(r.cost.cnyFirst)}</div></div>
       </div>
       <div class="cost-note">⚠ 模型推算，仅供参考。汇率口径：500 嵌晶玉 = 1 抽；1 衍质源石 = 75 嵌晶玉；648 元档基础 280 源石、非首充 350、首充 560（小额档位源石数为推算值）。实际获取含各类免费资源与优惠券，真实成本通常更低。</div>
-    </div>`;
+    </div>`}`;
 }
 
 function pct(x) {

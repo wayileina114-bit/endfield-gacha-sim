@@ -350,13 +350,12 @@ async function handleApi(req, res, url) {
     try {
       const trials = Math.min(500000, Math.max(1000, body.trials || 100000));
       const banner = d.bannerById.get(body.bannerId);
-      let result;
       if (!banner) throw new Error('未找到卡池');
       if (banner.category === 'weapon') {
-        result = simulateWeapon(body.bannerId, { trials, init: body.init || {}, seed: body.seed });
-      } else {
-        result = simulateCharacter(body.bannerId, { target: body.target || 'up', trials, init: body.init || {}, seed: body.seed });
+        const result = simulateWeapon(body.bannerId, { trials, init: body.init || {}, seed: body.seed });
+        return sendJson(res, 200, { ok: true, bannerId: body.bannerId, target: 'up', ...result });
       }
+      const result = simulateCharacter(body.bannerId, { target: body.target || 'up', trials, init: body.init || {}, seed: body.seed });
       const econ = d.economy;
       const jade = result.mean * econ.currency.jadePerPull;
       return sendJson(res, 200, {
@@ -759,13 +758,13 @@ function serveStatic(req, res, url) {
 const server = http.createServer(async (req, res) => {
   res.__corsOrigin = allowedOrigin(req.headers.origin);
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+  if (req.method === 'OPTIONS' && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/hg'))) { if(req.headers.origin&&!res.__corsOrigin){res.writeHead(403);return res.end('forbidden origin')} res.writeHead(204,corsHeaders(res));return res.end() }
+  if (req.headers.origin&&!res.__corsOrigin){res.writeHead(403);return res.end('forbidden origin')}
   if (process.env.HG_DEBUG) {
     if (url.pathname.startsWith('/hgr') || url.pathname === '/hglogin' || (!url.pathname.startsWith('/api/') && url.pathname !== '/' && !path.extname(url.pathname))) {
       console.log('[req]', req.method, url.pathname + (url.search || ''));
     }
   }
-  if (req.method === 'OPTIONS' && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/hg'))) { if(req.headers.origin&&!res.__corsOrigin){res.writeHead(403);return res.end('forbidden origin')} res.writeHead(204,corsHeaders(res));return res.end() }
-  if (req.headers.origin&&!res.__corsOrigin){res.writeHead(403);return res.end('forbidden origin')}
   if (url.pathname.startsWith('/api/') || url.pathname === '/hglogin' || url.pathname === '/hgr' || url.pathname === '/hgrj' || url.pathname === '/hglog') {
     try {
       await handleApi(req, res, url);
@@ -1009,6 +1008,3 @@ if (require.main === module) {
 }
 
 module.exports = { server, handleApi };
-
-
-

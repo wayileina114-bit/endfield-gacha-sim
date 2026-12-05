@@ -80,7 +80,7 @@ function simulateSixCounts(pulls, { trials = 20000, seed, softPity } = {}) {
   return out;
 }
 
-/** 武器池：抽到当期UP武器为止（含里程碑：第180抽保送UP） */
+/** 武器池：按完整的十件申领统计首次取得当期 UP 所需配额。 */
 function simulateWeapon(bannerId, { trials = 100000, init = {}, seed } = {}) {
   const data = getData();
   const banner = data.bannerById.get(bannerId);
@@ -88,27 +88,44 @@ function simulateWeapon(bannerId, { trials = 100000, init = {}, seed } = {}) {
   const { makeRng } = require('./rng');
   const rng = makeRng(seed);
   const rules = data.rules.weaponBanner;
+  const issueSize = 10;
+  const cap = Math.ceil(rules.bannerUpGuaranteePulls / issueSize);
   const results = new Array(trials);
-  const cap = 200;
-
   for (let t = 0; t < trials; t++) {
     let cum = init.cum || 0;
-    let since6 = init.since6 || 0;
+    let since6 = init.since6 ?? init.pullsSince6 ?? 0;
     let upObtained = init.upObtained || false;
     let pulls = 0;
-    while (pulls < cap && !upObtained) {
+    while (pulls < cap * issueSize && !upObtained) {
       pulls += 1; cum += 1; since6 += 1;
-      const forcedUp80 = cum >= rules.bannerUpGuaranteePulls && !upObtained;
-      const milestoneUp = cum === 180; // 累计180保送UP
-      if (forcedUp80 || milestoneUp || since6 >= rules.hardPityR6 || rng() < rules.rates.r6) {
+      const forcedUp = cum >= rules.bannerUpGuaranteePulls;
+      if (forcedUp || since6 >= rules.hardPityR6 || rng() < rules.rates.r6) {
         since6 = 0;
-        const isUp = forcedUp80 || milestoneUp ? true : rng() < rules.upShareWithinR6;
-        if (isUp) upObtained = true;
+        upObtained = forcedUp || rng() < rules.upShareWithinR6;
       }
     }
-    results[t] = pulls;
+    results[t] = Math.ceil(pulls / issueSize);
   }
-  return summarize(results, trials, cap);
+  const sorted = results.sort((a, b) => a - b);
+  const total = sorted.reduce((a, b) => a + b, 0);
+  const histogram = {};
+  for (const n of sorted) histogram[n] = (histogram[n] || 0) + 1;
+  const quota = rules.costPerTenPullQuota;
+  return {
+    unit: 'issue', trials, cap, issueSize,
+    mean: +(total / trials).toFixed(2),
+    median: percentile(sorted, 0.5),
+    p10: percentile(sorted, 0.1),
+    p90: percentile(sorted, 0.9),
+    p99: percentile(sorted, 0.99),
+    min: sorted[0], max: sorted[trials - 1], histogram,
+    cost: {
+      quotaPerIssue: quota,
+      meanQuota: Math.round(total * quota / trials),
+      medianQuota: percentile(sorted, 0.5) * quota,
+      p90Quota: percentile(sorted, 0.9) * quota
+    }
+  };
 }
 
 function summarize(results, trials, cap) {

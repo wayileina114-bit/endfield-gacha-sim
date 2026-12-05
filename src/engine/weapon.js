@@ -48,6 +48,8 @@ function pullWeapon(save, banner, times, mode, rng, now, opts = {}) {
   }
   const items = [];
   const rewards = [];
+  let featuredMilestones = 0;
+  const previousCum = ws.cum;
   for (let i = 0; i < 10; i++) {
     ws.cum += 1;
     ws.pullsSince6 += 1;
@@ -75,7 +77,13 @@ function pullWeapon(save, banner, times, mode, rng, now, opts = {}) {
     let m = milestoneAt(ws.milestoneIndex);
     while (ws.cum >= m.pulls) {
       ws.milestoneIndex += 1;
+      // 旧存档可能保留落后的索引。跳过已跨过的里程碑，不补发历史奖励。
+      if (m.pulls <= previousCum) {
+        m = milestoneAt(ws.milestoneIndex);
+        continue;
+      }
       if (m.kind === 'upWeapon') {
+        featuredMilestones += 1;
         rewards.push({ type: 'milestoneUpWeapon', text: `武库申领累计${m.pulls}抽：获得当期UP六星武器【${banner.up6}】` });
         ws.upObtained = true;
       } else {
@@ -95,6 +103,10 @@ function pullWeapon(save, banner, times, mode, rng, now, opts = {}) {
     const inv = save.weaponInventory[it.name] || (save.weaponInventory[it.name] = { count: 0 });
     it.isNew = inv.count === 0;
     inv.count += 1;
+  }
+  if (featuredMilestones > 0) {
+    const inv = save.weaponInventory[banner.up6] || (save.weaponInventory[banner.up6] = { count: 0 });
+    inv.count += featuredMilestones;
   }
   save.stats.totalPulls += items.length;
   save.stats.byRarityWeapon = save.stats.byRarityWeapon || { 6: 0, 5: 0, 4: 0 };

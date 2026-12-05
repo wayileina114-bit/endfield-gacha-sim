@@ -317,13 +317,12 @@ function _route(path, init) {
     try {
       var trials = Math.min(500000, Math.max(1000, body.trials || 100000));
       var banner = _d.bannerById.get(body.bannerId);
-      var result2;
       if (!banner) throw new Error('未找到卡池');
       if (banner.category === 'weapon') {
-        result2 = _sim.simulateWeapon(body.bannerId, { trials: trials, init: body.init || {}, seed: body.seed });
-      } else {
-        result2 = _sim.simulateCharacter(body.bannerId, { target: body.target || 'up', trials: trials, init: body.init || {}, seed: body.seed });
+        var weaponResult = _sim.simulateWeapon(body.bannerId, { trials: trials, init: body.init || {}, seed: body.seed });
+        return { status: 200, mime: 'application/json', body: _j(Object.assign({ ok: true, bannerId: body.bannerId, target: 'up' }, weaponResult)) };
       }
+      var result2 = _sim.simulateCharacter(body.bannerId, { target: body.target || 'up', trials: trials, init: body.init || {}, seed: body.seed });
       var econ = _d.economy;
       var jade = result2.mean * econ.currency.jadePerPull;
       return { status: 200, mime: 'application/json', body: _j(Object.assign({ ok: true, bannerId: body.bannerId, target: body.target || 'up' }, result2, {

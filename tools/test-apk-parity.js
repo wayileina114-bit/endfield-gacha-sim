@@ -19,6 +19,7 @@ globalThis.localStorage = {
 globalThis.window = globalThis;
 globalThis.document = {
   addEventListener() {}, removeEventListener() {},
+  getElementById() { return null; },
   createElement() { return { click() {}, remove() {}, style: {}, setAttribute() {} }; },
   body: { appendChild() {} }
 };
@@ -104,6 +105,16 @@ function stripVolatile(o) { // createdAt/时间戳类字段克隆剔除
     check('POST /api/simulate (种子 42)', ok, ok ? 'mean=' + apk.body.mean : '');
   }
 
+  /* ---- 武库预算：离线与桌面一致，保底首件也按整次申领 ---- */
+  {
+    const body = { bannerId: 'w17', trials: 1000, seed: 42, init: { cum: 79 } };
+    const [apk, srv] = await Promise.all([postJson('/api/simulate', body), postJson(SERVER + '/api/simulate', body)]);
+    const ok = apk.status === 200 && srv.status === 200 && similar(apk.body, srv.body)
+      && apk.body.unit === 'issue' && apk.body.min === 1 && apk.body.max === 1
+      && apk.body.cost.meanQuota === 1980 && !('jade' in apk.body.cost);
+    check('POST /api/simulate (武库配额)', ok);
+  }
+
   /* ---- 历史导出对账：行数 = 已抽抽数 + 表头 ---- */
   {
     const [a, s] = await Promise.all([fetch('/api/history/export'), fetch(SERVER + '/api/history/export')]);
@@ -114,13 +125,13 @@ function stripVolatile(o) { // createdAt/时间戳类字段克隆剔除
       `apk=${aRows}行 server=${sRows}行 BOM=${aTxt.charCodeAt(0) === 0xFEFF}`);
   }
 
-  /* ---- reset 与 official 存根 ---- */
+  /* ---- reset 与无原生桥的官方登录错误 ---- */
   {
     const r = await postJson('/api/reset');
     const st = await getJson('/api/state');
     check('POST /api/reset', r.status === 200 && r.body.ok && st.body.stats.totalPulls === 0);
     const login = await postJson('/api/official/login', { account: 'x', password: 'y' });
-    check('POST /api/official/* 存根', login.status === 200 && login.body.ok === false && /桌面版/.test(login.body.msg || ''));
+    check('POST /api/official/login (无原生网络桥)', login.status === 400 && /原生网络桥不可用/.test(login.body.error || ''));
   }
 
   const fails = results.filter(r => !r.ok);
