@@ -62,3 +62,11 @@ npm test
 ## License
 
 仅供学习交流，禁止商用；数据版权归原作者所有。
+
+## Local server security
+The desktop server binds to loopback. API CORS is limited to the local app origin and 
+ull for file/WebView clients; cross-site origins and preflight requests are rejected. Official login tokens and synced records are ignored by Git via .gitignore.
+
+## 本地服务安全
+桌面服务仅绑定回环地址。API 的 CORS 只允许本地回环来源和 file/WebView 的 
+ull 来源，跨站来源及预检请求会被拒绝。官方登录令牌与同步记录已加入 .gitignore，不会纳入版本库。

@@ -72,15 +72,9 @@ const MIME = {
   '.woff2': 'font/woff2'
 };
 
-function sendJson(res, code, obj) {
-  const body = JSON.stringify(obj);
-  res.writeHead(code, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Content-Length': Buffer.byteLength(body),
-    'Access-Control-Allow-Origin': '*'
-  });
-  res.end(body);
-}
+function allowedOrigin(origin){if(!origin)return null;if(origin==='null')return 'null';try{const u=new URL(origin);if(u.hostname==='127.0.0.1'||u.hostname==='localhost')return origin}catch{}return null}
+function corsHeaders(res){const origin=res.__corsOrigin;const h={Vary:'Origin'};if(origin){h['Access-Control-Allow-Origin']=origin;h['Access-Control-Allow-Methods']='GET, POST, OPTIONS';h['Access-Control-Allow-Headers']='Content-Type'}return h}
+function sendJson(res,code,obj){const body=JSON.stringify(obj);res.writeHead(code,{...corsHeaders(res),'Content-Type':'application/json; charset=utf-8','Content-Length':Buffer.byteLength(body)});res.end(body)}
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -231,10 +225,10 @@ async function handleApi(req, res, url) {
     const serveBuf = (buf) => {
       const etag = 'W/"' + buf.length + '-' + crypto.createHash('md5').update(safe).digest('hex').slice(0, 10) + '"';
       if (req.headers['if-none-match'] === etag) {
-        res.writeHead(304, { ETag: etag, 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(304, { ETag: etag, ...corsHeaders(res) });
         return res.end();
       }
-      res.writeHead(200, { 'Content-Type': 'image/avif', 'Content-Length': buf.length, 'Cache-Control': 'public, max-age=86400', ETag: etag, 'Access-Control-Allow-Origin': '*' });
+      res.writeHead(200, { 'Content-Type': 'image/avif', 'Content-Length': buf.length, 'Cache-Control': 'public, max-age=86400', ETag: etag, ...corsHeaders(res) });
       res.end(buf);
     };
     const sendFile = (p) => {
@@ -304,7 +298,7 @@ async function handleApi(req, res, url) {
     res.writeHead(200, {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': 'attachment; filename="sim-history.csv"',
-      'Access-Control-Allow-Origin': '*',
+      ...corsHeaders(res),
       'Content-Length': Buffer.byteLength(body)
     });
     return res.end(body);
@@ -462,7 +456,7 @@ async function handleApi(req, res, url) {
           body = Buffer.from(text, 'utf8');
         }
       }
-      const h = { 'Content-Type': ct || 'application/octet-stream', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
+      const h = { 'Content-Type': ct || 'application/octet-stream', ...corsHeaders(res), 'Cache-Control': 'no-store' };
       res.writeHead(status === 200 ? 200 : status, h);
       return res.end(body);
     } catch (e) {
@@ -485,7 +479,7 @@ async function handleApi(req, res, url) {
     relayRequest(target, method, req, reqBody).then(({ status, headers, buf }) => {
       const h = {};
       for (const k of ['content-type', 'cache-control']) if (headers[k]) h[k] = headers[k];
-      h['Access-Control-Allow-Origin'] = '*';
+      Object.assign(h, corsHeaders(res));
       res.writeHead(status, h);
       res.end(buf);
     }).catch(e => {
@@ -701,7 +695,7 @@ async function handleApi(req, res, url) {
     res.writeHead(200, {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="official-records-${safeUid}.csv"`,
-      'Access-Control-Allow-Origin': '*',
+      ...corsHeaders(res),
       'Content-Length': Buffer.byteLength(body)
     });
     return res.end(body);
@@ -763,12 +757,15 @@ function serveStatic(req, res, url) {
 }
 
 const server = http.createServer(async (req, res) => {
+  res.__corsOrigin = allowedOrigin(req.headers.origin);
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
   if (process.env.HG_DEBUG) {
     if (url.pathname.startsWith('/hgr') || url.pathname === '/hglogin' || (!url.pathname.startsWith('/api/') && url.pathname !== '/' && !path.extname(url.pathname))) {
       console.log('[req]', req.method, url.pathname + (url.search || ''));
     }
   }
+  if (req.method === 'OPTIONS' && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/hg'))) { if(req.headers.origin&&!res.__corsOrigin){res.writeHead(403);return res.end('forbidden origin')} res.writeHead(204,corsHeaders(res));return res.end() }
+  if (req.headers.origin&&!res.__corsOrigin){res.writeHead(403);return res.end('forbidden origin')}
   if (url.pathname.startsWith('/api/') || url.pathname === '/hglogin' || url.pathname === '/hgr' || url.pathname === '/hgrj' || url.pathname === '/hglog') {
     try {
       await handleApi(req, res, url);
@@ -1012,3 +1009,6 @@ if (require.main === module) {
 }
 
 module.exports = { server, handleApi };
+
+
+

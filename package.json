@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node --test src/tests/engine.test.js src/tests/official.test.js src/tests/updater.test.js"
+    "test": "node --test src/tests/engine.test.js src/tests/official.test.js src/tests/updater.test.js",
+    "test:security": "node security-test.js"
   },
   "engines": {
     "node": ">=18"
