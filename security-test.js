@@ -9,5 +9,7 @@ const req = (port, method, path, origin) => new Promise((resolve,reject)=>{ cons
   const pre=await req(port,'OPTIONS','/api/state','http://127.0.0.1:'+port); assert.equal(pre.status,204); assert.equal(pre.headers['access-control-allow-origin'],'http://127.0.0.1:'+port);
   const good=await req(port,'GET','/api/state','http://127.0.0.1:'+port); assert.equal(good.status,200); assert.equal(good.headers['access-control-allow-origin'],'http://127.0.0.1:'+port);
   const nul=await req(port,'GET','/api/history','null'); assert.equal(nul.status,200); assert.equal(nul.headers['access-control-allow-origin'],'null');
-  assert.match(fs.readFileSync('.gitignore','utf8'),/data\/official-auth\.json/); assert.match(fs.readFileSync('.gitignore','utf8'),/data\/official-records\.json/);
+  const ignored=fs.readFileSync('.gitignore','utf8');
+  assert.match(ignored,/data\/official-auth\.json/); assert.match(ignored,/data\/official-records\.json/);
+  assert.match(ignored,/data\/save\.json/); assert.match(ignored,/data\/imgcache\//);
  } finally { await new Promise(resolve=>server.close(resolve)); } console.log('security smoke passed'); })().catch(e=>{console.error(e);process.exitCode=1});
